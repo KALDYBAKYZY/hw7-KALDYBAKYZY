@@ -29,11 +29,19 @@ def learn_model(transitions):
     }
 
 
+def successor_index(model):
+    index = defaultdict(list)
+    for (s, a, s2), p in model["T"].items():
+        index[(s, a)].append((s2, p))
+    return index
+
+
 def successors(model, s, a):
     return [(s2, p) for (x, y, s2), p in model["T"].items() if x == s and y == a]
 
 
 def evaluate_policy(model, policy, states, gamma=1.0, max_sweeps=2, tol=None):
+    index = successor_index(model)
     V = {s: 0.0 for s in states}
     observed = {s for s in states if (s, policy(s)) in model["pair_counts"]}
     missing = [s for s in states if s not in observed]
@@ -48,7 +56,7 @@ def evaluate_policy(model, policy, states, gamma=1.0, max_sweeps=2, tol=None):
                 continue
             a = policy(s)
             total = 0.0
-            for s2, p in successors(model, s, a):
+            for s2, p in index[(s, a)]:
                 if s2 == END:
                     v2 = 0.0
                 else:

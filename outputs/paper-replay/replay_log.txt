@@ -1,0 +1,204 @@
+HW7 Part C - fixed-history replay
+gamma = 1.0, alpha = 0.1, tables start at 0, END value = 0
+Policy: hit below 20, stick at 20 or 21
+
+States:
+  A: sum 18, dealer 6, usable ace 0, policy hit
+  B: sum 20, dealer 6, usable ace 0, policy stick
+  C: sum 17, dealer 6, usable ace 1, policy hit
+  D: sum 17, dealer 6, usable ace 0, policy hit
+  E: sum 21, dealer 6, usable ace 0, policy stick
+
+Transitions:
+  game 1 step 1: A -hit-> B r = 0.000000
+  game 1 step 2: B -stick-> END r = 1.000000
+  game 2 step 1: A -hit-> END r = -1.000000
+  game 3 step 1: C -hit-> D r = 0.000000
+  game 3 step 2: D -hit-> E r = 0.000000
+  game 3 step 3: E -stick-> END r = 0.000000
+  game 4 step 1: A -hit-> B r = 0.000000
+  game 4 step 2: B -stick-> END r = -1.000000
+
+============================================================
+Method 1: model-based learning
+============================================================
+(s, a)        count  s'    count(s,a,s')  T_hat     R_hat
+(A, hit  )   3      B     2              0.666667  0.000000
+(A, hit  )   3      END   1              0.333333  -1.000000
+(B, stick)   2      END   2              1.000000  0.000000
+(C, hit  )   1      D     1              1.000000  0.000000
+(D, hit  )   1      E     1              1.000000  0.000000
+(E, stick)   1      END   1              1.000000  0.000000
+Unobserved pairs: (A, stick), (B, hit), (C, stick), (D, stick), (E, hit)
+
+Policy evaluation, 2 synchronous sweeps from V0 = 0
+State  V0          V1          V2        
+A      0.000000    -0.333333   -0.333333 
+B      0.000000    0.000000    0.000000  
+C      0.000000    0.000000    0.000000  
+D      0.000000    0.000000    0.000000  
+E      0.000000    0.000000    0.000000  
+
+============================================================
+Method 2: direct evaluation (every-visit Monte Carlo)
+============================================================
+  game 1 step 1: state A return 1.000000
+  game 1 step 2: state B return 1.000000
+  game 2 step 1: state A return -1.000000
+  game 3 step 1: state C return 0.000000
+  game 3 step 2: state D return 0.000000
+  game 3 step 3: state E return 0.000000
+  game 4 step 1: state A return -1.000000
+  game 4 step 2: state B return -1.000000
+State  returns              N   sum        V
+A      1.000000, -1.000000, -1.000000 3   -1.000000  -0.333333
+B      1.000000, -1.000000  2   0.000000   0.000000
+C      0.000000             1   0.000000   0.000000
+D      0.000000             1   0.000000   0.000000
+E      0.000000             1   0.000000   0.000000
+
+============================================================
+Method 3: TD(0), 2 passes
+============================================================
+#   pass game  s  old        r          V(s')      target     new
+1   1    1     A  0.000000   0.000000   0.000000   0.000000   0.000000
+2   1    1     B  0.000000   1.000000   0.000000   1.000000   0.100000
+3   1    2     A  0.000000   -1.000000  0.000000   -1.000000  -0.100000
+4   1    3     C  0.000000   0.000000   0.000000   0.000000   0.000000
+5   1    3     D  0.000000   0.000000   0.000000   0.000000   0.000000
+6   1    3     E  0.000000   0.000000   0.000000   0.000000   0.000000
+7   1    4     A  -0.100000  0.000000   0.100000   0.100000   -0.080000
+8   1    4     B  0.100000   -1.000000  0.000000   -1.000000  -0.010000
+9   2    1     A  -0.080000  0.000000   -0.010000  -0.010000  -0.073000
+10  2    1     B  -0.010000  1.000000   0.000000   1.000000   0.091000
+11  2    2     A  -0.073000  -1.000000  0.000000   -1.000000  -0.165700
+12  2    3     C  0.000000   0.000000   0.000000   0.000000   0.000000
+13  2    3     D  0.000000   0.000000   0.000000   0.000000   0.000000
+14  2    3     E  0.000000   0.000000   0.000000   0.000000   0.000000
+15  2    4     A  -0.165700  0.000000   0.091000   0.091000   -0.140030
+16  2    4     B  0.091000   -1.000000  0.000000   -1.000000  -0.018100
+Final TD(0) values:
+  A: after pass 1 -0.080000, after pass 2 -0.140030
+  B: after pass 1 -0.010000, after pass 2 -0.018100
+  C: after pass 1 0.000000, after pass 2 0.000000
+  D: after pass 1 0.000000, after pass 2 0.000000
+  E: after pass 1 0.000000, after pass 2 0.000000
+
+============================================================
+Method 4: Q-learning, 2 passes, fresh Q-table
+============================================================
+#   pass game  (s, a)       old        r          maxQ(s')   target     new
+1   1    1     (A, hit  )   0.000000   0.000000   0.000000   0.000000   0.000000
+2   1    1     (B, stick)   0.000000   1.000000   0.000000   1.000000   0.100000
+3   1    2     (A, hit  )   0.000000   -1.000000  0.000000   -1.000000  -0.100000
+4   1    3     (C, hit  )   0.000000   0.000000   0.000000   0.000000   0.000000
+5   1    3     (D, hit  )   0.000000   0.000000   0.000000   0.000000   0.000000
+6   1    3     (E, stick)   0.000000   0.000000   0.000000   0.000000   0.000000
+7   1    4     (A, hit  )   -0.100000  0.000000   0.100000   0.100000   -0.080000
+8   1    4     (B, stick)   0.100000   -1.000000  0.000000   -1.000000  -0.010000
+9   2    1     (A, hit  )   -0.080000  0.000000   0.000000   0.000000   -0.072000
+10  2    1     (B, stick)   -0.010000  1.000000   0.000000   1.000000   0.091000
+11  2    2     (A, hit  )   -0.072000  -1.000000  0.000000   -1.000000  -0.164800
+12  2    3     (C, hit  )   0.000000   0.000000   0.000000   0.000000   0.000000
+13  2    3     (D, hit  )   0.000000   0.000000   0.000000   0.000000   0.000000
+14  2    3     (E, stick)   0.000000   0.000000   0.000000   0.000000   0.000000
+15  2    4     (A, hit  )   -0.164800  0.000000   0.091000   0.091000   -0.139220
+16  2    4     (B, stick)   0.091000   -1.000000  0.000000   -1.000000  -0.018100
+Final Q-table:
+State  Q(hit)               Q(stick)             greedy
+A      -0.139220            0.000000 (unobserved) stick
+B      0.000000 (unobserved) -0.018100            hit
+C      0.000000             0.000000 (unobserved) tie
+D      0.000000             0.000000 (unobserved) tie
+E      0.000000 (unobserved) 0.000000             tie
+
+============================================================
+Paper vs program
+============================================================
+method       item             step          paper      program    diff       note
+model_based  T(A,hit,B)       model         0.666667   0.666667   0.000000   match
+model_based  T(A,hit,END)     model         0.333333   0.333333   0.000000   match
+model_based  R(A,hit,B)       model         0.000000   0.000000   0.000000   match
+model_based  R(A,hit,END)     model         -1.000000  -1.000000  0.000000   match
+model_based  T(B,stick,END)   model         1.000000   1.000000   0.000000   match
+model_based  R(B,stick,END)   model         0.000000   0.000000   0.000000   match
+model_based  T(C,hit,D)       model         1.000000   1.000000   0.000000   match
+model_based  R(C,hit,D)       model         0.000000   0.000000   0.000000   match
+model_based  T(D,hit,E)       model         1.000000   1.000000   0.000000   match
+model_based  R(D,hit,E)       model         0.000000   0.000000   0.000000   match
+model_based  T(E,stick,END)   model         1.000000   1.000000   0.000000   match
+model_based  R(E,stick,END)   model         0.000000   0.000000   0.000000   match
+model_based  V(A)             sweep 1       -0.333300  -0.333333  -0.000033  paper value rounded to 4 decimals
+model_based  V(B)             sweep 1       0.000000   0.000000   0.000000   match
+model_based  V(C)             sweep 1       0.000000   0.000000   0.000000   match
+model_based  V(D)             sweep 1       0.000000   0.000000   0.000000   match
+model_based  V(E)             sweep 1       0.000000   0.000000   0.000000   match
+model_based  V(A)             sweep 2       -0.333300  -0.333333  -0.000033  paper value rounded to 4 decimals
+model_based  V(B)             sweep 2       0.000000   0.000000   0.000000   match
+model_based  V(C)             sweep 2       0.000000   0.000000   0.000000   match
+model_based  V(D)             sweep 2       0.000000   0.000000   0.000000   match
+model_based  V(E)             sweep 2       0.000000   0.000000   0.000000   match
+monte_carlo  N(A)             pass 1        3.000000   3          0.000000   match
+monte_carlo  V(A)             pass 1        -0.333333  -0.333333  0.000000   match
+monte_carlo  N(B)             pass 1        2.000000   2          0.000000   match
+monte_carlo  V(B)             pass 1        0.000000   0.000000   0.000000   match
+monte_carlo  N(C)             pass 1        1.000000   1          0.000000   match
+monte_carlo  V(C)             pass 1        0.000000   0.000000   0.000000   match
+monte_carlo  N(D)             pass 1        1.000000   1          0.000000   match
+monte_carlo  V(D)             pass 1        0.000000   0.000000   0.000000   match
+monte_carlo  N(E)             pass 1        1.000000   1          0.000000   match
+monte_carlo  V(E)             pass 1        0.000000   0.000000   0.000000   match
+td0          V(A)             update 1      0.000000   0.000000   0.000000   match
+td0          V(B)             update 2      0.100000   0.100000   0.000000   match
+td0          V(A)             update 3      -0.100000  -0.100000  0.000000   match
+td0          V(C)             update 4      0.000000   0.000000   0.000000   match
+td0          V(D)             update 5      0.000000   0.000000   0.000000   match
+td0          V(E)             update 6      0.000000   0.000000   0.000000   match
+td0          V(A)             update 7      -0.080000  -0.080000  0.000000   match
+td0          V(B)             update 8      -0.010000  -0.010000  -0.000000  match
+td0          V(A)             update 9      -0.073000  -0.073000  -0.000000  match
+td0          V(B)             update 10     0.091000   0.091000   0.000000   match
+td0          V(A)             update 11     -0.165700  -0.165700  -0.000000  match
+td0          V(C)             update 12     0.000000   0.000000   0.000000   match
+td0          V(D)             update 13     0.000000   0.000000   0.000000   match
+td0          V(E)             update 14     0.000000   0.000000   0.000000   match
+td0          V(A)             update 15     -0.140030  -0.140030  -0.000000  match
+td0          V(B)             update 16     -0.018100  -0.018100  -0.000000  match
+td0          V(A)             after pass 1  -0.080000  -0.080000  0.000000   match
+td0          V(A)             after pass 2  -0.140030  -0.140030  -0.000000  match
+td0          V(B)             after pass 1  -0.010000  -0.010000  -0.000000  match
+td0          V(B)             after pass 2  -0.018100  -0.018100  -0.000000  match
+td0          V(C)             after pass 1  0.000000   0.000000   0.000000   match
+td0          V(C)             after pass 2  0.000000   0.000000   0.000000   match
+td0          V(D)             after pass 1  0.000000   0.000000   0.000000   match
+td0          V(D)             after pass 2  0.000000   0.000000   0.000000   match
+td0          V(E)             after pass 1  0.000000   0.000000   0.000000   match
+td0          V(E)             after pass 2  0.000000   0.000000   0.000000   match
+q_learning   Q(A,hit)         update 1      0.000000   0.000000   0.000000   match
+q_learning   Q(B,stick)       update 2      0.100000   0.100000   0.000000   match
+q_learning   Q(A,hit)         update 3      -0.100000  -0.100000  0.000000   match
+q_learning   Q(C,hit)         update 4      0.000000   0.000000   0.000000   match
+q_learning   Q(D,hit)         update 5      0.000000   0.000000   0.000000   match
+q_learning   Q(E,stick)       update 6      0.000000   0.000000   0.000000   match
+q_learning   Q(A,hit)         update 7      -0.080000  -0.080000  0.000000   match
+q_learning   Q(B,stick)       update 8      -0.010000  -0.010000  -0.000000  match
+q_learning   Q(A,hit)         update 9      -0.072000  -0.072000  -0.000000  match
+q_learning   Q(B,stick)       update 10     0.091000   0.091000   0.000000   match
+q_learning   Q(A,hit)         update 11     -0.164800  -0.164800  0.000000   match
+q_learning   Q(C,hit)         update 12     0.000000   0.000000   0.000000   match
+q_learning   Q(D,hit)         update 13     0.000000   0.000000   0.000000   match
+q_learning   Q(E,stick)       update 14     0.000000   0.000000   0.000000   match
+q_learning   Q(A,hit)         update 15     -0.139220  -0.139220  0.000000   match
+q_learning   Q(B,stick)       update 16     -0.018100  -0.018100  -0.000000  match
+q_learning   Q(A,hit)         final         -0.139220  -0.139220  0.000000   match
+q_learning   Q(A,stick)       final         0.000000   0.000000   0.000000   match
+q_learning   Q(B,hit)         final         0.000000   0.000000   0.000000   match
+q_learning   Q(B,stick)       final         -0.018100  -0.018100  -0.000000  match
+q_learning   Q(C,hit)         final         0.000000   0.000000   0.000000   match
+q_learning   Q(C,stick)       final         0.000000   0.000000   0.000000   match
+q_learning   Q(D,hit)         final         0.000000   0.000000   0.000000   match
+q_learning   Q(D,stick)       final         0.000000   0.000000   0.000000   match
+q_learning   Q(E,hit)         final         0.000000   0.000000   0.000000   match
+q_learning   Q(E,stick)       final         0.000000   0.000000   0.000000   match
+
+Compared 84 values, problems: 0

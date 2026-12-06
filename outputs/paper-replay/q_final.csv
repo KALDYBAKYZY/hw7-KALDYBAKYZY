@@ -1,0 +1,6 @@
+state,Q_hit,hit_observed,Q_stick,stick_observed,greedy
+A,-0.13922,True,0.0,False,stick
+B,0.0,False,-0.018100000000000005,True,hit
+C,0.0,True,0.0,False,tie
+D,0.0,True,0.0,False,tie
+E,0.0,False,0.0,True,tie

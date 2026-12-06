@@ -11,8 +11,16 @@ paper replay, training and frozen-policy evaluation.
 
 ## Part A — Count states and actions
 
-Link your paper answers and comparison table for Blackjack, Durak, tic-tac-toe
-and Nim. Show formulas, assumptions, example legal actions and hidden information.
+Paper answers: [paper/part-a/](paper/part-a/)
+
+Covers Blackjack, Durak, tic-tac-toe and Nim, plus the comparison table.
+
+| Game | State count | Type of count | Legal actions in example |
+| --- | --- | --- | --- |
+| Blackjack | 10·10·2 = 200; Q-table 400 | exact for this representation, part of state | 2 |
+| Durak | C(36,6) = 1 947 792; C(29,6) = 475 020 | exact for part of state | 6 (opening), 4 (defense) |
+| Tic-tac-toe | 3^9 = 19 683 | upper bound | 5 |
+| Nim | 3·4·5 = 60; ×2 = 120 | exact / encoding count | 9, 3, 0 |
 
 ## Part B — Paper calculations
 
